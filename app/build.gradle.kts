@@ -1,10 +1,11 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "io.github.winneryuriy.mailmanager"
-    // Compose BOM (TASK-01.02) вимагає компіляції з API 37.1+; targetSdk лишається 36 (DEC-009).
+    // Compose BOM вимагає компіляції з API 37.1+; targetSdk лишається 36 (DEC-009).
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -15,8 +16,24 @@ android {
         applicationId = "io.github.winneryuriy.mailmanager"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
+        versionName = "0.1.${System.getenv("BUILD_NUMBER") ?: "0"}-alpha"
+    }
+
+    buildTypes {
+        debug {
+            // Тестові збірки ставляться поруч із майбутнім релізом, а не замість нього.
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "Mail Manager debug")
+        }
+        release {
+            resValue("string", "app_name", "Mail Manager")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        resValues = true
     }
 
     compileOptions {
@@ -27,4 +44,8 @@ android {
 
 dependencies {
     implementation(project(":platform"))
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.activity.compose)
 }

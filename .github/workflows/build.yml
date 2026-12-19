@@ -1,0 +1,70 @@
+name: Build APK
+
+# Prerelease build-N після кожного злиття в main (рішення власника 2026-12-19, ADR-004).
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'prompts/**', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Тимчасовий ключ, однаковий для всіх збірок, доки власник не додасть свій (TASK-01.05).
+      # Зберігається лише в кеші GitHub Actions, не в репозиторії.
+      - name: Restore temporary signing key
+        id: keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: mailmanager-debug-keystore-v1
+
+      - name: Create temporary signing key on first run
+        if: steps.keystore.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
+            -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :core:test :app:assembleDebug
+
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          OUT="mail-manager-build-${BUILD_NUMBER}-debug.apk"
+          cp "$APK" "$OUT"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          CERT=$("$BT/apksigner" verify --print-certs "$OUT" | awk '/SHA-256 digest/ {print $NF; exit}')
+          {
+            echo "Тестова збірка Mail Manager (Alpha), коміт ${GITHUB_SHA}."
+            echo
+            echo "- Пакет: io.github.winneryuriy.mailmanager.debug (ставиться поруч із майбутнім релізом)."
+            echo "- Розмір APK: $(stat -c %s "$OUT") байт."
+            echo "- Сертифікат підпису (SHA-256, тимчасовий ключ CI): ${CERT}"
+          } > notes.md
+          gh release create "build-${BUILD_NUMBER}" "$OUT" \
+            --prerelease \
+            --title "Mail Manager, збірка ${BUILD_NUMBER}" \
+            --notes-file notes.md

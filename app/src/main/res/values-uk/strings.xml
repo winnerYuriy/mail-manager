@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_subtitle">Монітор нової пошти до 20 скриньок</string>
+    <string name="start_stage">Каркас Alpha 0.2. Екрани з макета з\'являться далі.</string>
+    <string name="theme_title">Тема</string>
+    <string name="theme_system">Система</string>
+    <string name="theme_light">Світла</string>
+    <string name="theme_dark">Темна</string>
+    <string name="sample_card_title">Кольори станів</string>
+    <string name="status_ok">Моніторинг</string>
+    <string name="status_warning">Відновлення</string>
+    <string name="status_error">Помилка авторизації</string>
+</resources>
