@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Mail Manager</string>
+    <string name="start_subtitle">Monitor for new mail in up to 20 mailboxes</string>
+    <string name="start_stage">Alpha 0.2 skeleton. Screens from the mockup come next.</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="sample_card_title">Status colours</string>
+    <string name="status_ok">Monitoring</string>
+    <string name="status_warning">Reconnecting</string>
+    <string name="status_error">Authentication error</string>
 </resources>
