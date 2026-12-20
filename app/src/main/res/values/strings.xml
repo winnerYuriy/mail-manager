@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="start_subtitle">Monitor for new mail in up to 20 mailboxes</string>
+    <plurals name="start_subtitle">
+        <item quantity="one">Monitor for new mail in up to %d mailbox</item>
+        <item quantity="other">Monitor for new mail in up to %d mailboxes</item>
+    </plurals>
     <string name="start_stage">Alpha 0.2 skeleton. Screens from the mockup come next.</string>
+    <string name="today">Today: %1$s</string>
     <string name="theme_title">Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">System</string>
+    <!-- Назви мов — їхніми власними мовами, однакові в будь-якому перекладі. -->
+    <string name="language_ukrainian" translatable="false">Українська</string>
+    <string name="language_english" translatable="false">English</string>
     <string name="sample_card_title">Status colours</string>
     <string name="status_ok">Monitoring</string>
     <string name="status_warning">Reconnecting</string>
