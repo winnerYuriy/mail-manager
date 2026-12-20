@@ -32,6 +32,11 @@ android {
         }
     }
 
+    androidResources {
+        // Лише мови застосунку (DEC-025): переклади бібліотек на інші мови не потрапляють в APK.
+        localeFilters += setOf("en", "uk")
+    }
+
     buildFeatures {
         compose = true
         resValues = true
@@ -56,6 +61,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
 
     testImplementation(libs.junit4)
     androidTestImplementation(libs.androidx.test.runner)

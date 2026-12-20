@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="start_subtitle">Монітор нової пошти до 20 скриньок</string>
+    <plurals name="start_subtitle">
+        <item quantity="one">Монітор нової пошти до %d скриньки</item>
+        <item quantity="few">Монітор нової пошти до %d скриньок</item>
+        <item quantity="many">Монітор нової пошти до %d скриньок</item>
+        <item quantity="other">Монітор нової пошти до %d скриньки</item>
+    </plurals>
     <string name="start_stage">Каркас Alpha 0.2. Екрани з макета з\'являться далі.</string>
+    <string name="today">Сьогодні: %1$s</string>
     <string name="theme_title">Тема</string>
     <string name="theme_system">Система</string>
     <string name="theme_light">Світла</string>
     <string name="theme_dark">Темна</string>
+    <string name="language_title">Мова</string>
+    <string name="language_system">Системна</string>
     <string name="sample_card_title">Кольори станів</string>
     <string name="status_ok">Моніторинг</string>
     <string name="status_warning">Відновлення</string>
