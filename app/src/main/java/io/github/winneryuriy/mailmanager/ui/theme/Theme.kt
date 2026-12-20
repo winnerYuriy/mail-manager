@@ -6,9 +6,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-/** Перемикач «Система / Світла / Темна» (DEC-024). Збереження вибору — разом із налаштуваннями. */
-enum class ThemeMode { System, Light, Dark }
-
 private val LightColors = lightColorScheme(
     primary = Blue,
     onPrimary = SurfaceLight,

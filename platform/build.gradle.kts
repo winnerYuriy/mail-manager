@@ -14,6 +14,13 @@ android {
         minSdk = 29
     }
 
+    lint {
+        lintConfig = file("lint.xml")
+        abortOnError = true
+        checkDependencies = false
+        textReport = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
