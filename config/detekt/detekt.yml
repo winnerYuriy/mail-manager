@@ -1,0 +1,22 @@
+# Доповнення до стандартних правил detekt (buildUponDefaultConfig = true).
+# Змінювати правила — лише з погодження власника (TASK-01.03).
+
+naming:
+  FunctionNaming:
+    # Compose-функції називаються з великої літери.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    # Кольори теми — константи Compose у стилі PascalCase.
+    constantPattern: '[A-Z][A-Za-z0-9]*'
+    propertyPattern: '[A-Za-z][A-Za-z0-9]*'
+
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
+    ignoreAnnotated: ['Composable']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+
+complexity:
+  LongParameterList:
+    ignoreAnnotated: ['Composable']

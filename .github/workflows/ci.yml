@@ -29,6 +29,17 @@ jobs:
       - name: Debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 
+      - name: detekt
+        run: ./gradlew --no-daemon detekt
+
+      - name: Android lint
+        run: ./gradlew --no-daemon :app:lintDebug :platform:lintDebug
+
+      - name: Звіти аналізаторів
+        if: failure()
+        run: |
+          cat build/reports/detekt/detekt.txt 2>/dev/null || true
+
       - name: Перевірка, що core не залежить від Android
         run: |
           ./gradlew --no-daemon -q :core:dependencies --configuration runtimeClasspath > core-deps.txt

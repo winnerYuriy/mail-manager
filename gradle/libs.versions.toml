@@ -3,6 +3,9 @@ agp = "9.4.0"
 kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activityCompose = "1.12.0"
+detekt = "1.23.8"
+# detekt 1.23 зібраний під Kotlin 2.0; його власний аналізатор працює на цій версії (на збірку застосунку не впливає).
+detektKotlin = "2.0.21"
 
 [libraries]
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -14,3 +17,4 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

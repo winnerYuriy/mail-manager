@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TASK-01.03: перекладені рядки й відсутність тексту в коді — обов'язкові (FR-10). -->
+<lint>
+    <issue id="MissingTranslation" severity="error" />
+    <issue id="HardcodedText" severity="error" />
+    <issue id="ExtraTranslation" severity="error" />
+</lint>
