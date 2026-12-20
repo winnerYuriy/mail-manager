@@ -26,8 +26,15 @@ jobs:
       - name: Unit-тести всіх модулів (core — разом із GreenMail)
         run: ./gradlew --no-daemon test
 
-      - name: Debug APK і APK інструментальних тестів
-        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Debug APK, APK інструментальних тестів і release з R8 (без підпису)
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease
+
+      - name: Release APK вирівняний під сторінки 16 КБ
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          REL=app/build/outputs/apk/release/app-release-unsigned.apk
+          echo "Release (без підпису): $(stat -c %s "$REL") байт"
+          "$BT/zipalign" -c -P 16 4 "$REL" && echo "zipalign -P 16: OK"
 
       - name: detekt
         run: ./gradlew --no-daemon detekt

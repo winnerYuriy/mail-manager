@@ -1,3 +1,8 @@
+// Постійний ключ підпису релізу (TASK-01.05, Q-05) береться лише з оточення CI:
+// MAILMANAGER_KEYSTORE_FILE (PKCS12), MAILMANAGER_KEYSTORE_PASSWORD, MAILMANAGER_KEY_ALIAS.
+// Без них release збирається непідписаним; ключ і паролі в репозиторій не потрапляють.
+val releaseKeystore: File? = System.getenv("MAILMANAGER_KEYSTORE_FILE")?.let(::File)?.takeIf { it.isFile }
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -21,6 +26,17 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("MAILMANAGER_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("MAILMANAGER_KEY_ALIAS")
+                keyPassword = System.getenv("MAILMANAGER_KEY_PASSWORD") ?: System.getenv("MAILMANAGER_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Тестові збірки ставляться поруч із майбутнім релізом, а не замість нього.
@@ -29,6 +45,17 @@ android {
         }
         release {
             resValue("string", "app_name", "Mail Manager")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            // DEC-018 (2026-12-20): один APK для телефонів arm64-v8a і armeabi-v7a.
+            // Debug-збірки лишають усі ABI, щоб працював емулятор x86_64.
+            ndk {
+                abiFilters += setOf("arm64-v8a", "armeabi-v7a")
+            }
         }
     }
 

@@ -45,26 +45,67 @@ jobs:
           keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
             -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon :core:test :app:assembleDebug
+      # Постійний ключ релізу (TASK-01.05): з секретів репозиторію. Без них release не підписується
+      # і в Releases не публікується.
+      - name: Release signing key from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.MAILMANAGER_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MAILMANAGER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MAILMANAGER_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            {
+              echo "MAILMANAGER_KEYSTORE_FILE=$RUNNER_TEMP/release.p12"
+              echo "MAILMANAGER_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "MAILMANAGER_KEY_ALIAS=$KEY_ALIAS"
+            } >> "$GITHUB_ENV"
+            echo "Ключ релізу є: release буде підписано."
+          else
+            echo "::warning::Секретів MAILMANAGER_KEYSTORE_* немає: release збирається непідписаним і не публікується."
+          fi
+
+      - name: Build debug and release APK
+        run: ./gradlew --no-daemon :core:test :app:assembleDebug :app:assembleRelease
+
+      - name: Check release APK (signature, 16 KB alignment, size)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          DIR=app/build/outputs/apk/release
+          if [ -f "$DIR/app-release.apk" ]; then REL="$DIR/app-release.apk"; else REL="$DIR/app-release-unsigned.apk"; fi
+          echo "REL_APK=$REL" >> "$GITHUB_ENV"
+          echo "Release APK: $REL, $(stat -c %s "$REL") байт"
+          "$BT/zipalign" -c -P 16 4 "$REL" && echo "zipalign -P 16: OK"
+          if [ "$(basename "$REL")" = "app-release.apk" ]; then
+            "$BT/apksigner" verify --print-certs "$REL" | grep -E 'SHA-256|Verified' || true
+            "$BT/apksigner" verify "$REL"
+          fi
+          echo "ABI в APK:"; unzip -l "$REL" | awk '/lib\// {print $4}' | cut -d/ -f2 | sort -u || true
 
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          OUT="mail-manager-build-${BUILD_NUMBER}-debug.apk"
-          cp "$APK" "$OUT"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          CERT=$("$BT/apksigner" verify --print-certs "$OUT" | awk '/SHA-256 digest/ {print $NF; exit}')
+          DEBUG="mail-manager-build-${BUILD_NUMBER}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$DEBUG"
+          FILES=("$DEBUG")
+          DCERT=$("$BT/apksigner" verify --print-certs "$DEBUG" | awk '/SHA-256 digest/ {print $NF; exit}')
           {
             echo "Тестова збірка Mail Manager (Alpha), коміт ${GITHUB_SHA}."
             echo
-            echo "- Пакет: io.github.winneryuriy.mailmanager.debug (ставиться поруч із майбутнім релізом)."
-            echo "- Розмір APK: $(stat -c %s "$OUT") байт."
-            echo "- Сертифікат підпису (SHA-256, тимчасовий ключ CI): ${CERT}"
+            echo "- Debug: пакет io.github.winneryuriy.mailmanager.debug, $(stat -c %s "$DEBUG") байт, тимчасовий ключ CI (SHA-256 ${DCERT})."
           } > notes.md
-          gh release create "build-${BUILD_NUMBER}" "$OUT" \
+          if [ "$(basename "$REL_APK")" = "app-release.apk" ]; then
+            RELEASE="mail-manager-build-${BUILD_NUMBER}-release.apk"
+            cp "$REL_APK" "$RELEASE"
+            FILES+=("$RELEASE")
+            RCERT=$("$BT/apksigner" verify --print-certs "$RELEASE" | awk '/SHA-256 digest/ {print $NF; exit}')
+            echo "- Release: пакет io.github.winneryuriy.mailmanager, R8, arm64-v8a і armeabi-v7a, $(stat -c %s "$RELEASE") байт, ключ власника (SHA-256 ${RCERT})." >> notes.md
+          else
+            echo "- Release не опубліковано: немає ключа підпису (секрети MAILMANAGER_KEYSTORE_*)." >> notes.md
+          fi
+          gh release create "build-${BUILD_NUMBER}" "${FILES[@]}" \
             --prerelease \
             --title "Mail Manager, збірка ${BUILD_NUMBER}" \
             --notes-file notes.md
