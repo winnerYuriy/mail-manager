@@ -19,8 +19,11 @@ detekt {
             "core/src/test/kotlin",
             "platform/src/main/java",
             "platform/src/main/kotlin",
+            "platform/src/test/java",
             "app/src/main/java",
             "app/src/main/kotlin",
+            "app/src/test/java",
+            "app/src/androidTest/java",
         ),
     )
     parallel = true

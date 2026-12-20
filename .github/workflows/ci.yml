@@ -23,11 +23,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Core tests (JVM, без Android)
-        run: ./gradlew --no-daemon :core:test
+      - name: Unit-тести всіх модулів (core — разом із GreenMail)
+        run: ./gradlew --no-daemon test
 
-      - name: Debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Debug APK і APK інструментальних тестів
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: detekt
         run: ./gradlew --no-daemon detekt
