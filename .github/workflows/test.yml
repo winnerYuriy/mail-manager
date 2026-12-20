@@ -1,0 +1,77 @@
+name: Протокольні тести
+
+on:
+  pull_request:
+    paths: ['core/**', 'test-servers/**', 'gradle/**', '.github/workflows/test.yml']
+  push:
+    branches: [main]
+    paths: ['core/**', 'test-servers/**', 'gradle/**', '.github/workflows/test.yml']
+  workflow_dispatch:
+    inputs:
+      emulator:
+        description: 'Також спробувати інструментальні тести на емуляторі'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  dovecot:
+    name: Dovecot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Запуск Dovecot (самопідписаний TLS, IMAPS і POP3S)
+        run: |
+          test-servers/dovecot/start.sh "$RUNNER_TEMP/dovecot" > "$RUNNER_TEMP/dovecot.env"
+          PW=$(grep '^DOVECOT_PASSWORD=' "$RUNNER_TEMP/dovecot.env" | cut -d= -f2-)
+          echo "::add-mask::$PW"
+          cat "$RUNNER_TEMP/dovecot.env" >> "$GITHUB_ENV"
+          docker exec mailmanager-dovecot dovecot --version || true
+
+      - name: Тести проти Dovecot
+        run: ./gradlew --no-daemon :core:dovecotTest
+
+      - name: Журнал Dovecot
+        if: failure()
+        run: docker logs mailmanager-dovecot 2>&1 | tail -50
+
+  # Перевірка, чи працює емулятор у GitHub Actions (план, TASK-01.04). Лише вручну, щоб не гальмувати кожен PR.
+  emulator:
+    name: Інструментальні тести (емулятор)
+    if: github.event_name == 'workflow_dispatch' && inputs.emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Дозвіл KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: connectedDebugAndroidTest
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
